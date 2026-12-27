@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>سما نجومنا يا ساره</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;display:flex;align-items:center;justify-content:center;padding:20px;text-align:center;
+background:radial-gradient(circle at 20% 18%,rgba(255,255,255,.22) 0 1.2px,transparent 2px),radial-gradient(circle at 82% 28%,rgba(255,209,102,.28) 0 1.4px,transparent 2.4px),radial-gradient(circle at 65% 75%,rgba(255,255,255,.16) 0 1px,transparent 2px),radial-gradient(circle at 14% 84%,rgba(255,255,255,.14) 0 1px,transparent 2px),linear-gradient(180deg,#121026 0%,#2b1742 62%,#4a1f4b 100%)}
+.card{width:100%;max-width:420px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.15);border-radius:24px;padding:30px 20px;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.moon{font-size:56px;margin-bottom:12px}
+input{width:82%;padding:12px 14px;border-radius:12px;border:none;font-size:18px;text-align:center;margin:14px 0;outline:none}
+button{background:#e9b44c;color:#1b1426;border:none;border-radius:12px;padding:12px 22px;font-size:16px;font-weight:700;cursor:pointer;transition:transform .15s}
+button:active{transform:scale(.96)}
+.hidden{display:none!important}
+.heart-sky{position:relative;width:260px;height:235px;margin:18px auto 12px}
+.heart-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.heart-poly{fill:rgba(180,55,95,0);stroke:#ffd166;stroke-width:2.2;stroke-linejoin:round;stroke-dasharray:900;stroke-dashoffset:900;filter:drop-shadow(0 0 6px rgba(255,209,102,.65));transition:stroke-dashoffset 1.3s ease,fill 1.1s ease .5s}
+.heart-poly.revealed{stroke-dashoffset:0;fill:rgba(165,45,85,.34)}
+.star{position:absolute;transform:translate(-50%,-50%);font-size:28px;cursor:pointer;opacity:.38;transition:transform .22s,opacity .22s;user-select:none;z-index:2}
+.star.active{opacity:1;transform:translate(-50%,-50%) scale(1.2);filter:drop-shadow(0 0 10px #ffd166)}
+.msg{min-height:90px;font-size:18px;line-height:1.65;margin:14px 0 20px}
+.final-box{margin-top:10px;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s}
+.final-box.show{opacity:1;transform:translateY(0)}
+.final-q{font-size:19px;line-height:1.8;margin-bottom:14px}
+.tease-msg{font-size:18px;color:#ffd166;margin-bottom:14px;font-weight:700}
+.love-final{font-size:22px;line-height:1.8;font-weight:800;color:#ffd166;margin-top:10px;text-shadow:0 0 14px rgba(255,209,102,.5)}
+.choices{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.choices button.secondary{background:#fff}
+.replay-btn{margin-top:16px;background:transparent;color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.28);font-size:14px;padding:8px 16px}
+</style>
+</head>
+<body>
+<div class="card" id="lockScreen">
+  <h2>يا ساره، فيه سما معموله النا الاثنين</h2>
+  <div class="moon">🌙</div>
+  <input type="password" id="passInput" inputmode="numeric" placeholder="الباسورد" onkeydown="if(event.key==='Enter') unlock()">
+  <br>
+  <button onclick="unlock()">افتحي السما</button>
+  <p id="err" style="color:#ff9aa2;margin-top:10px"></p>
+</div>
+
+<div class="card hidden" id="skyScreen">
+  <h2>نوّري نجومنا يا ساره</h2>
+  <div id="counter">0 من 10</div>
+  <div class="heart-sky" id="starsContainer">
+    <svg class="heart-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <polygon id="heartOutline" class="heart-poly" points="50,36 30,24 15,45 26,68 40,84 50,96 60,84 74,68 85,45 70,24"/>
+    </svg>
+  </div>
+  <div class="msg" id="message">اضغطي على النجوم وحدة وحدة ✨</div>
+  <div class="final-box hidden" id="finalSection">
+    <div class="final-q">ساره، إنتِ الدعوة الحلوة اللي بتمنى تضل معي<br>من بين كل النجوم، اخترتك إنتِ ❤️<br>سنة 2027 لينا سوا؟</div>
+    <div class="tease-msg hidden" id="teaseMsg">انطمي راح نكون سوا للابد</div>
+    <div class="choices">
+      <button onclick="sayFinal()">أكيد</button>
+      <button class="secondary" id="noBtn" onclick="chooseNo()">لا</button>
+    </div>
+  </div>
+  <div class="love-final hidden" id="loveResult">كل سنة وإحنا سوا ❤️<br>وكل سنة وإنتِ أقرب حدا لقلبي<br>وعد أضل أختارك، بالحلوة وبالمرة<br>بحبك يا ساره ❤️</div>
+  <button class="replay-btn hidden" id="replayBtn" onclick="restartSky()">شوفيها مرة ثانية</button>
+</div>
+
+<script>
+const PASSWORD = "0509";
+const notes = [
+  "أول مرة حكينا، ما كنت عارف إنك راح تكوني يومي كله، وأحلى صدفة بحياتي",
+  "ضحكتك بتصلّح أي يوم سيء، وبتخليني أنسى تعبي كله",
+  "بحب إنك دايما معي، وجودك لحاله طمأنينة",
+  "بحب وقتنا سوا، الساعة معك بتمرق كأنها دقيقة",
+  "إنتِ أول اسم بيخطر ببالي لما أفرح، وأول حضن بتمناه لما أزعل",
+  "الدنيا كلها بتتعبني، وكلمة منك بترجعلي روحي",
+  "حتى وإحنا زعلانين بحبك، وقلبي ما بيعرف يروح غير لعندك",
+  "لو خيّروني بين الدنيا كلها وبينك، بختارك إنتِ لأنك دنيتي",
+  "بدي أعمل معك ذكريات اكثر، ونكبر ونحنا بنضحك عليها",
+  "ولو الزمن رجع، راح اختارك روح لقلبي مره ثانيه ❤️"
+];
+const heartCoords = [["50%","36%"],["30%","24%"],["15%","45%"],["26%","68%"],["40%","84%"],["50%","96%"],["60%","84%"],["74%","68%"],["85%","45%"],["70%","24%"]];
+let litCount = 0;
+const $ = id => document.getElementById(id);
+
+function normalizeDigits(str) {
+  return str.replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 1632))
+            .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 1776))
+            .trim();
+}
+function unlock() {
+  const val = normalizeDigits($("passInput").value);
+  if (val === PASSWORD) {
+    $("lockScreen").classList.add("hidden");
+    $("skyScreen").classList.remove("hidden");
+    buildStars();
+  } else {
+    $("err").textContent = "الباسورد غلط، جرّبي كمان مرة (" + val + ")";
+  }
+}
+function buildStars() {
+  const container = $("starsContainer");
+  container.querySelectorAll(".star").forEach(s => s.remove());
+  $("heartOutline").classList.remove("revealed");
+  $("finalSection").classList.add("hidden");
+  $("finalSection").classList.remove("show");
+  $("teaseMsg").classList.add("hidden");
+  $("noBtn").classList.remove("hidden");
+  $("loveResult").classList.add("hidden");
+  $("replayBtn").classList.add("hidden");
+  $("message").textContent = "اضغطي على النجوم وحدة وحدة ✨";
+  litCount = 0;
+  $("counter").textContent = "0 من 10";
+  heartCoords.forEach(([left, top]) => {
+    const el = document.createElement("div");
+    el.className = "star";
+    el.textContent = "★";
+    el.style.left = left;
+    el.style.top = top;
+    el.onclick = () => lightStar(el);
+    container.appendChild(el);
+  });
+}
+function lightStar(el) {
+  if (el.classList.contains("active")) return;
+  el.classList.add("active");
+  $("message").textContent = notes[litCount];
+  litCount++;
+  $("counter").textContent = `${litCount} من 10`;
+  if (litCount === 10) {
+    setTimeout(() => $("heartOutline").classList.add("revealed"), 350);
+    setTimeout(() => {
+      $("finalSection").classList.remove("hidden");
+      requestAnimationFrame(() => $("finalSection").classList.add("show"));
+    }, 1250);
+  }
+}
+function chooseNo() {
+  $("teaseMsg").classList.remove("hidden");
+  $("noBtn").classList.add("hidden");
+}
+function sayFinal() {
+  $("finalSection").classList.add("hidden");
+  $("loveResult").classList.remove("hidden");
+  $("replayBtn").classList.remove("hidden");
+}
+function restartSky() { buildStars(); }
+</script>
+</body>
+</html>
